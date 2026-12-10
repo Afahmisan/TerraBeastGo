@@ -35,14 +35,14 @@ data class Challenge(
     val dust get() = when (kind) { ChallengeKind.RAID -> 500 * tier; ChallengeKind.RIVAL -> 300 + 200 * tier; ChallengeKind.TRAINING -> 100 }
     val items: Map<Item, Int> get() = when (kind) {
         ChallengeKind.RAID -> when (tier) {
-            1 -> mapOf(Item.ORB to 8, Item.BERRY to 2)
-            2 -> mapOf(Item.GREAT_ORB to 6, Item.BERRY to 3, Item.GOLDEN_BERRY to 1)
-            else -> mapOf(Item.ULTRA_ORB to 6, Item.GOLDEN_BERRY to 2, Item.BERRY to 3)
+            1 -> mapOf(Item.ORB to 8, Item.BERRY to 2, Item.POTION to 2)
+            2 -> mapOf(Item.GREAT_ORB to 6, Item.BERRY to 3, Item.GOLDEN_BERRY to 1, Item.POTION to 3)
+            else -> mapOf(Item.ULTRA_ORB to 6, Item.GOLDEN_BERRY to 2, Item.BERRY to 3, Item.POTION to 4)
         }
         ChallengeKind.RIVAL -> when (tier) {
-            1 -> mapOf(Item.ORB to 5, Item.BERRY to 2)
-            2 -> mapOf(Item.GREAT_ORB to 4, Item.BERRY to 2)
-            else -> mapOf(Item.ULTRA_ORB to 3, Item.GOLDEN_BERRY to 1)
+            1 -> mapOf(Item.ORB to 5, Item.BERRY to 2, Item.POTION to 1)
+            2 -> mapOf(Item.GREAT_ORB to 4, Item.BERRY to 2, Item.POTION to 2)
+            else -> mapOf(Item.ULTRA_ORB to 3, Item.GOLDEN_BERRY to 1, Item.POTION to 3)
         }
         ChallengeKind.TRAINING -> emptyMap()
     }
@@ -176,12 +176,16 @@ class BattleEngine(team: List<Stats>, val challenge: Challenge, private val rand
     var incomingAt: Long? = null; private set
     var incomingCharged = false; private set
     private var dodgedAt: Long? = null
+    var dodgeReadyAt = start; private set
+    var dodges = 0; private set
+    var perfectDodges = 0; private set
+    var damageTaken = 0; private set
 
     /** Consecutive hits since you last took real damage. */
     var combo = 0; private set
     /** Charged moves the rival can still block. */
     var shields = if (challenge.kind == ChallengeKind.RIVAL) (challenge.tier + 1) / 2 else 0; private set
-    var potions = 1; private set
+    var potionReadyAt = start; private set
     var enraged = false; private set
 
     private val bestRarity = team.maxOf { it.species.rarity }
@@ -259,18 +263,22 @@ class BattleEngine(team: List<Stats>, val challenge: Challenge, private val rand
     /** Dodging only helps while an attack is winding up; the last [PERFECT_WINDOW_MS] counts as perfect. */
     fun dodge(now: Long): Boolean {
         val landing = incomingAt ?: return false
-        if (finished || now > landing || dodgedAt != null) return false
+        if (finished || now > landing || dodgedAt != null || now < dodgeReadyAt) return false
         dodgedAt = now
+        dodgeReadyAt = now + DODGE_COOLDOWN_MS
+        dodges++
         return true
     }
 
-    /** Heals the active beast by half its HP, once per battle. */
-    fun usePotion(): Boolean {
+    fun canUsePotion(now: Long) = !finished && activeFighter.alive && activeFighter.hp < activeFighter.maxHp && now >= potionReadyAt
+
+    /** The caller spends a saved Potion before applying its heal. */
+    fun usePotion(now: Long): Boolean {
+        if (!canUsePotion(now)) return false
         val f = activeFighter
-        if (finished || potions == 0 || !f.alive || f.hp == f.maxHp) return false
-        potions--
         val amount = (f.maxHp / 2).coerceAtMost(f.maxHp - f.hp)
         f.hp += amount
+        potionReadyAt = now + POTION_COOLDOWN_MS
         events += Event.Healed(amount)
         return true
     }
@@ -375,6 +383,8 @@ class BattleEngine(team: List<Stats>, val challenge: Challenge, private val rand
             events += Event.TraitTriggered(Trait.GRIT)
         }
         fighter.hp = (fighter.hp - damage).coerceAtLeast(0)
+        damageTaken += damage
+        if (perfect) perfectDodges++
         events += Event.EnemyHit(damage, incomingCharged, dodge != null, foe.species.element.against(fighter.stats.species.element), perfect)
         if (dodge == null) combo = 0
         incomingAt = null
@@ -476,6 +486,8 @@ class BattleEngine(team: List<Stats>, val challenge: Challenge, private val rand
         const val SWITCH_COOLDOWN_MS = 8_000L
         const val FOE_SWITCH_PAUSE_MS = 1_800L
         const val PERFECT_WINDOW_MS = 250L
+        const val DODGE_COOLDOWN_MS = 900L
+        const val POTION_COOLDOWN_MS = 12_000L
         const val FAST_POWER = 10
         const val FAST_ENERGY = 9
         const val PERFECT_ENERGY = 20

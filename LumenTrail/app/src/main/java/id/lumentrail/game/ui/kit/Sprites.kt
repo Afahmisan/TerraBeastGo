@@ -169,8 +169,17 @@ fun TrainerSprite(avatar: String, modifier: Modifier, facing: Facing = Facing.DO
     SheetImage("trainers/$avatar.png", frame * 16, facing.row * 32, 16, 32, modifier)
 
 @Composable
-fun ItemIcon(item: Item, modifier: Modifier, alpha: Float = 1f) =
-    SheetImage("items/${item.id}.png", 0, 0, 24, 24, modifier, alpha = alpha)
+fun ItemIcon(item: Item, modifier: Modifier, alpha: Float = 1f) = ArtImage(itemArt(item), modifier, alpha)
+
+/** One distinct pixel icon per item: no two items share a shape or colour scheme. */
+fun itemArt(item: Item): Art = when (item) {
+    Item.ORB -> Arts.orbItem
+    Item.GREAT_ORB -> Arts.greatOrb
+    Item.ULTRA_ORB -> Arts.ultraOrb
+    Item.BERRY -> Arts.calmBerry
+    Item.GOLDEN_BERRY -> Arts.goldenBerry
+    Item.POTION -> Arts.potion
+}
 
 @Composable
 fun ArtImage(art: Art, modifier: Modifier, alpha: Float = 1f) {

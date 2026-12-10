@@ -44,6 +44,7 @@ import id.lumentrail.game.platform.Music
 import id.lumentrail.game.platform.PlayMusic
 import id.lumentrail.game.platform.Sfx
 import id.lumentrail.game.ui.GameViewModel
+import id.lumentrail.game.ui.Screen
 import id.lumentrail.game.ui.kit.ArtImage
 import id.lumentrail.game.ui.kit.Arts
 import id.lumentrail.game.ui.kit.BeastSprite
@@ -219,13 +220,14 @@ fun SettingsScreen(vm: GameViewModel, s: GameSnapshot) {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Tuxemon/Tuxemon/blob/development/ATTRIBUTIONS.md"))) }
                 }, Modifier.fillMaxWidth(), color = Px.Paper, textSize = 8.sp)
             }
-            PixelButton("RESET ALL PROGRESS", { confirmReset = true }, Modifier.fillMaxWidth(), color = Px.Red, textColor = Px.White, textSize = 8.sp)
+            PixelButton("SAVE GAMES", { vm.go(Screen.Saves) }, Modifier.fillMaxWidth(), color = Px.Teal, textSize = 8.sp)
+            PixelButton("RESET THIS SAVE", { confirmReset = true }, Modifier.fillMaxWidth(), color = Px.Red, textColor = Px.White, textSize = 8.sp)
         }
     }
     if (confirmReset) AlertDialog(
         onDismissRequest = { confirmReset = false },
         title = { PixelText("RESET?", size = 12.sp, color = Px.Red) },
-        text = { BodyText("This deletes your trainer, every beast and all items. It can't be undone.") },
+        text = { BodyText("This deletes the trainer, every beast and all items in this save. Other saves stay. It can't be undone.") },
         confirmButton = { TextButton({ confirmReset = false; vm.reset() }) { PixelText("DELETE", size = 9.sp, color = Px.Red) } },
         dismissButton = { TextButton({ confirmReset = false }) { PixelText("KEEP", size = 9.sp) } },
         containerColor = Px.Paper

@@ -11,7 +11,8 @@ enum class Item(val id: String, val label: String, val description: String) {
     GREAT_ORB("great_orb", "Great Orb", "Better odds than a standard orb."),
     ULTRA_ORB("ultra_orb", "Ultra Orb", "The best odds for tough beasts."),
     BERRY("berry", "Calm Berry", "Feed a wild beast to make it easier to catch."),
-    GOLDEN_BERRY("golden_berry", "Golden Berry", "Doubles the candy from the next catch.");
+    GOLDEN_BERRY("golden_berry", "Golden Berry", "Doubles the candy from the next catch."),
+    POTION("potion", "Potion", "Restores half HP in battle. 12 second cooldown.");
 
     companion object {
         val orbs = listOf(ORB, GREAT_ORB, ULTRA_ORB)
@@ -62,6 +63,7 @@ object Rules {
     fun levelUpRewards(level: Int): Map<Item, Int> = buildMap {
         put(Item.ORB, 10 + level)
         put(Item.BERRY, 3)
+        put(Item.POTION, 2)
         if (level >= 5) put(Item.GREAT_ORB, 5)
         if (level >= 10) put(Item.ULTRA_ORB, 5)
         if (level >= 8) put(Item.GOLDEN_BERRY, 2)

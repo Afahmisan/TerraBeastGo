@@ -11,8 +11,10 @@ import id.lumentrail.game.domain.Rules
 import id.lumentrail.game.domain.Stats
 import id.lumentrail.game.domain.ThrowQuality
 import id.lumentrail.game.domain.World
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.withContext
 import java.util.UUID
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -297,7 +299,8 @@ class GameRepository(private val db: GameDatabase, private val random: Random = 
 
     suspend fun updateAvatar(avatar: String) = tx { dao.player()?.let { dao.upsert(it.copy(avatar = avatar)) } }
 
-    suspend fun reset() {
+    /** Clears the active save. Room forbids blocking calls on the main thread, so this runs on IO. */
+    suspend fun reset() = withContext(Dispatchers.IO) {
         val settings = dao.settings()
         db.clearAllTables()
         settings?.let { dao.upsert(it) }

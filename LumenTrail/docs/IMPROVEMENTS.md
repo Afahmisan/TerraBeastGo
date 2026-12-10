@@ -52,6 +52,8 @@ Test ada di `app/src/test/java/id/lumentrail/game/domain/GameRulesTest.kt`.
 - **Keseimbangan battle.** Training terlalu mudah (bisa menang dalam belasan detik). Angka ada di `Challenge.training()` dan konstanta di `BattleEngine.companion`.
 
 ### Gameplay
+- Battle dodges now have a 900 ms cooldown and a visible timing cue; a late dodge still counters. The battle Potion now spends a saved Room item, heals half HP, and has a 12-second cooldown. Potions enter level, rival, and raid rewards.
+- Battle pauses its engine while Room spends a Potion, then resumes after the heal. Inventory remains the source of truth.
 - **Kartu skill** (`SkillCard` di `domain/Battle.kt`): tambah kartu per elemen, deck yang bisa disusun pemain, atau kartu sebagai hadiah raid.
 - **Serangan musuh lebih bervariasi**: musuh juga memakai kartu atau pola serangan berbeda per elemen.
 - **Raid bersama / PvP**: butuh backend; desain dunia deterministik memudahkan sinkronisasi.

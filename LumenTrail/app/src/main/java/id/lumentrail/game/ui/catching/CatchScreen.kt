@@ -159,7 +159,9 @@ fun CatchScreen(vm: GameViewModel, s: GameSnapshot, encounter: Encounter) {
     val hopAge = clock - hopStart
     val squatting = hopAge in 0 until 260
     val hopping = hopAge in 260 until 900
-    val hopOffset = if (hopping) -sin((hopAge - 260) / 640.0 * PI).toFloat() * beastPx * .45f else 0f
+    // In AR the beast stays pinned to its spot, so its hops are kept low to avoid jumping off screen.
+    val hopHeight = if (ar) .16f else .3f
+    val hopOffset = if (hopping) -sin((hopAge - 260) / 640.0 * PI).toFloat() * beastPx * hopHeight else 0f
 
     // Sensors anchor the beast in camera space during AR.
     val orientation by rememberDeviceOrientation(ar)
@@ -168,9 +170,14 @@ fun CatchScreen(vm: GameViewModel, s: GameSnapshot, encounter: Encounter) {
     val arOffset = orientation?.let { o ->
         val a = anchor ?: o.copyOf().also { anchor = it }
         val yaw = Math.IEEEremainder((o[0] - a[0]).toDouble(), 2 * PI).toFloat()
-        Offset(-yaw / Math.toRadians(60.0).toFloat() * screen.width, (o[1] - a[1]) / Math.toRadians(60.0).toFloat() * screen.height)
+        // Clamped so a fast wave of the phone can't fling the beast out of frame.
+        Offset(
+            (-yaw / Math.toRadians(60.0).toFloat() * screen.width).coerceIn(-screen.width * .3f, screen.width * .3f),
+            ((o[1] - a[1]) / Math.toRadians(60.0).toFloat() * screen.height).coerceIn(-screen.height * .2f, screen.height * .2f)
+        )
     } ?: Offset.Zero
-    if (stage == Stage.READY) strafeX = sin(clock / 850.0).toFloat() * screen.width * behavior.strafe
+    // Sidestepping is still on in AR, but gentler: the beast should read as standing in the room.
+    if (stage == Stage.READY) strafeX = sin(clock / 850.0).toFloat() * screen.width * behavior.strafe * (if (ar) .35f else 1f)
     val guarding = clock in guardStart until guardEnd
     val beastCenter = Offset(screen.width / 2f + arOffset.x + strafeX, screen.height * .42f + arOffset.y)
 

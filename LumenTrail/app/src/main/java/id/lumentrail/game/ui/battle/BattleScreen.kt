@@ -52,6 +52,7 @@ import id.lumentrail.game.domain.Trait
 import id.lumentrail.game.domain.SkillCard
 import id.lumentrail.game.domain.Rarity
 import id.lumentrail.game.domain.Effect
+import id.lumentrail.game.domain.Item
 import id.lumentrail.game.data.Reward
 import id.lumentrail.game.platform.LocalAudio
 import id.lumentrail.game.platform.Music
@@ -106,6 +107,8 @@ private fun BattleRound(vm: GameViewModel, s: GameSnapshot, challenge: Challenge
     var shownFoe by remember { mutableIntStateOf(0) }
     var reward by remember { mutableStateOf<Reward?>(null) }
     var timeUp by remember { mutableStateOf(false) }
+    var potionPending by remember { mutableStateOf(false) }
+    var lastSwipeAt by remember { mutableLongStateOf(0L) }
     val floaters = remember { mutableStateListOf<Floater>() }
     val bursts = remember { mutableStateListOf<Burst>() }
     var nextId by remember { mutableIntStateOf(0) }
@@ -152,7 +155,7 @@ private fun BattleRound(vm: GameViewModel, s: GameSnapshot, challenge: Challenge
         val e = started ?: return@LaunchedEffect
         while (!e.finished || e.events.isNotEmpty()) {
             withFrameMillis { clock = System.currentTimeMillis() }
-            e.tick(clock)
+            if (!potionPending) e.tick(clock)
             while (e.events.isNotEmpty()) when (val ev = e.events.removeFirst()) {
                 is BattleEngine.Event.PlayerHit -> {
                     val element = e.activeFighter.stats.species.element
@@ -201,8 +204,9 @@ private fun BattleRound(vm: GameViewModel, s: GameSnapshot, challenge: Challenge
                         when { ev.perfect -> Px.Yellow; ev.dodged -> Px.Cyan; else -> Px.Red }, false)
                     if (ev.perfect) { audio.sfx(Sfx.NICE, 1.2f); say("PERFECT DODGE!") }
                     audio.sfx(if (ev.dodged) Sfx.GUARD else Sfx.HIT, if (ev.dodged) 1f else .8f)
+                    // Every hit the player takes rumbles; a dodge that still takes chip damage gets a light tap.
+                    if (ev.damage > 0 || !ev.dodged) audio.hurt(heavy = ev.charged, dodged = ev.dodged)
                     if (!ev.dodged) {
-                        audio.buzz(if (ev.charged) 90L else 35L)
                         scope.launch { playerFlash.snapTo(1f); playerFlash.animateTo(0f, tween(260)) }
                         if (ev.charged) scope.launch { screenShake.snapTo(14f); screenShake.animateTo(0f, tween(420)) }
                     }
@@ -312,18 +316,20 @@ private fun BattleRound(vm: GameViewModel, s: GameSnapshot, challenge: Challenge
                 if (!live) return@pointerInput
                 detectTapGestures {
                     val now = System.currentTimeMillis()
-                    if (battle.fast(now)) scope.launch { playerLunge.snapTo(0f); playerLunge.animateTo(1f, tween(80)); playerLunge.animateTo(0f, tween(140)) }
+                    if (now - lastSwipeAt > 250 && battle.fast(now)) scope.launch { playerLunge.snapTo(0f); playerLunge.animateTo(1f, tween(80)); playerLunge.animateTo(0f, tween(140)) }
                 }
             }
             .pointerInput(live) {
                 if (!live) return@pointerInput
                 var total = 0f
-                detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = {
-                    if (kotlin.math.abs(total) > 40 && battle.dodge(System.currentTimeMillis())) {
+                detectHorizontalDragGestures(onDragStart = { total = 0f; lastSwipeAt = System.currentTimeMillis() }, onDragEnd = {
+                    lastSwipeAt = System.currentTimeMillis()
+                    if (kotlin.math.abs(total) > 40 && battle.dodge(lastSwipeAt)) {
                         audio.sfx(Sfx.WIPE, 1.4f, .5f)
-                        scope.launch { playerDodge.animateTo(if (total > 0) 70f else -70f, tween(120)); playerDodge.animateTo(0f, tween(260)) }
-                    }
-                }) { _, dx -> total += dx }
+                        audio.buzz(25L)
+                        scope.launch { playerDodge.snapTo(0f); playerDodge.animateTo(if (total > 0) 85f else -85f, tween(95)); playerDodge.animateTo(0f, tween(300)) }
+                    } else if (kotlin.math.abs(total) > 40) say("DODGE NOT READY")
+                }) { change, dx -> change.consume(); total += dx }
             }
             .semantics { contentDescription = "Battlefield. Tap to attack, swipe sideways to dodge" }
     ) {
@@ -378,7 +384,12 @@ private fun BattleRound(vm: GameViewModel, s: GameSnapshot, challenge: Challenge
             Modifier.align(Alignment.TopStart).offset(x = 12.dp, y = h * .74f - 190.dp).size(200.dp)
                 .offset { IntOffset((playerDodge.value * density).roundToInt(), (-playerLunge.value * 30 * density + playerDrop.value * 80 * density).roundToInt()) }
                 .graphicsLayer { alpha = 1f - playerDrop.value }
-        ) { BeastSprite(me.speciesId, Modifier.fillMaxSize(), pose = Pose.BACK, shiny = me.shiny, flash = playerFlash.value) }
+        ) {
+            if (kotlin.math.abs(playerDodge.value) > 8f) BeastSprite(me.speciesId,
+                Modifier.fillMaxSize().offset(x = (-playerDodge.value * .65f).dp).graphicsLayer { alpha = .28f },
+                pose = Pose.BACK, shiny = me.shiny)
+            BeastSprite(me.speciesId, Modifier.fillMaxSize(), pose = Pose.BACK, shiny = me.shiny, flash = playerFlash.value)
+        }
 
         // Moves in flight, element impacts and lingering status effects.
         val incoming = if (telegraph) Shot(-1, foe.stats.species.element, battle.incomingCharged, true, 0L) else null
@@ -432,8 +443,13 @@ private fun BattleRound(vm: GameViewModel, s: GameSnapshot, challenge: Challenge
                     if (battle.switchTo(i, System.currentTimeMillis())) audio.sfx(Sfx.SELECT)
                 }
                 androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
-                PotionButton(battle.potions, live && battle.activeFighter.hp < battle.activeFighter.maxHp) {
-                    battle.usePotion()
+                PotionButton(s.count(Item.POTION), live && !potionPending && battle.canUsePotion(clock)) {
+                    potionPending = true
+                    scope.launch {
+                        val spent = runCatching { vm.repository.useItem(Item.POTION) }.getOrDefault(false)
+                        if (spent) battle.usePotion(System.currentTimeMillis()) else say("NO POTIONS")
+                        potionPending = false
+                    }
                 }
                 androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                 val ready = live && battle.energy >= 100
@@ -456,7 +472,9 @@ private fun BattleRound(vm: GameViewModel, s: GameSnapshot, challenge: Challenge
                         color = if (ready) Px.Ink else Px.Mist)
                 }
             }
-            if (live) PixelText("TAP: ATTACK · SWIPE: DODGE · CARDS: SKILLS", Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp), size = 7.sp, color = Px.White)
+            if (live) PixelText(if (telegraph) "INCOMING · SWIPE L/R · ${((battle.incomingAt ?: clock) - clock).coerceAtLeast(0)} MS" else
+                if (clock < battle.dodgeReadyAt) "DODGE COOLDOWN · ${((battle.dodgeReadyAt - clock + 999) / 1000)}S" else "TAP: ATTACK · SWIPE: DODGE · CARDS: SKILLS",
+                Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp), size = 7.sp, color = if (telegraph) Px.Yellow else Px.White)
         }
 
         // Skill cards on the right, clear of both beasts.
@@ -484,7 +502,7 @@ private fun BattleRound(vm: GameViewModel, s: GameSnapshot, challenge: Challenge
                 OutlinedPixelText(if (countdown > 0) "$countdown" else "GO!", size = 56.sp, color = Px.Yellow)
             }
             Phase.DONE -> ResultCard(
-                won = battle.won == true, timeUp = timeUp, challenge = challenge, reward = reward, foeName = foe.stats.species.name,
+                won = battle.won == true, timeUp = timeUp, challenge = challenge, reward = reward, foeName = foe.stats.species.name, battle = battle,
                 onContinue = { vm.back() },
                 onBonus = { vm.startBonusCatch(challenge) },
                 onRetry = onRetry

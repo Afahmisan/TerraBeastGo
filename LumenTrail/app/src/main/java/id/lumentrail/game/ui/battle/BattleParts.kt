@@ -171,7 +171,7 @@ internal fun SwitchBar(engine: BattleEngine, team: List<MonsterEntity>, clock: L
 /** Win/lose card with rewards, the bonus catch after arena wins, and a rematch after losses. */
 @Composable
 internal fun ResultCard(
-    won: Boolean, timeUp: Boolean, challenge: Challenge, reward: Reward?, foeName: String,
+    won: Boolean, timeUp: Boolean, challenge: Challenge, reward: Reward?, foeName: String, battle: BattleEngine,
     onContinue: () -> Unit, onBonus: () -> Unit, onRetry: () -> Unit
 ) {
     Box(Modifier.fillMaxSize().background(Color(0xAA000000)).clickable(enabled = false) {}, contentAlignment = Alignment.Center) {
@@ -184,6 +184,8 @@ internal fun ResultCard(
                 TrainerSprite(t.avatar, Modifier.size(width = 48.dp, height = 96.dp))
                 BodyText("${t.title}: “${if (won) defeatLine(t.title) else winLine(t.title)}”", align = TextAlign.Center)
             } ?: BeastSprite(challenge.foes.first().speciesId, Modifier.size(96.dp), silhouette = !won)
+            PixelText("DODGES ${battle.dodges} · PERFECT ${battle.perfectDodges} · DAMAGE ${battle.damageTaken}",
+                size = 6.sp, color = Px.Slate, align = TextAlign.Center)
             if (won) {
                 reward?.let { RewardList(it) } ?: BodyText("Saving rewards…")
                 if (challenge.kind == ChallengeKind.RAID) {

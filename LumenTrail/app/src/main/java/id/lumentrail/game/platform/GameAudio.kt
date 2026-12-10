@@ -7,6 +7,7 @@ import android.media.SoundPool
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -138,11 +139,41 @@ class GameAudio(context: Context) {
         sfx(listOf(Sfx.CRY_A, Sfx.CRY_B, Sfx.CRY_C)[h % 3], .75f + (h / 3 % 70) / 100f, .65f)
     }
 
-    fun buzz(ms: Long = 30) {
+    /**
+     * A one-shot rumble. Very short pulses at the default amplitude are not felt on many phones, so
+     * every pulse lasts at least [MIN_BUZZ_MS] and runs at full strength.
+     */
+    fun buzz(ms: Long = 30) = vibrate(longArrayOf(0, ms.coerceAtLeast(MIN_BUZZ_MS)), intArrayOf(0, 255))
+
+    /** Rumble for taking a hit in battle: a strong double thump for charged attacks, a firm pulse otherwise. */
+    fun hurt(heavy: Boolean, dodged: Boolean = false) = when {
+        dodged -> vibrate(longArrayOf(0, MIN_BUZZ_MS), intArrayOf(0, 140))
+        heavy -> vibrate(longArrayOf(0, 140, 70, 160), intArrayOf(0, 255, 0, 255))
+        else -> vibrate(longArrayOf(0, 90), intArrayOf(0, 255))
+    }
+
+    /**
+     * Game haptics are tagged as media/game usage. Untagged vibrations follow the "touch feedback"
+     * setting on many devices (Android 13+, Samsung, Xiaomi) and are often silently dropped.
+     */
+    private fun vibrate(timings: LongArray, amplitudes: IntArray) {
         if (!vibrationOn) return
-        val v = vibrator ?: return
-        if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
-        else @Suppress("DEPRECATION") v.vibrate(ms)
+        val v = vibrator?.takeIf { it.hasVibrator() } ?: return
+        runCatching {
+            when {
+                Build.VERSION.SDK_INT >= 33 -> {
+                    val effect = if (v.hasAmplitudeControl()) VibrationEffect.createWaveform(timings, amplitudes, -1)
+                    else VibrationEffect.createWaveform(timings, -1)
+                    v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA))
+                }
+                Build.VERSION.SDK_INT >= 26 -> {
+                    val effect = if (v.hasAmplitudeControl()) VibrationEffect.createWaveform(timings, amplitudes, -1)
+                    else VibrationEffect.createWaveform(timings, -1)
+                    @Suppress("DEPRECATION") v.vibrate(effect, GAME_ATTRIBUTES)
+                }
+                else -> @Suppress("DEPRECATION") v.vibrate(timings, -1)
+            }
+        }
     }
 
     fun onForeground(visible: Boolean) {
@@ -163,7 +194,12 @@ class GameAudio(context: Context) {
         pool.release()
     }
 
-    private companion object { const val MUSIC_VOLUME = .55f }
+    private companion object {
+        const val MUSIC_VOLUME = .55f
+        const val MIN_BUZZ_MS = 50L
+        val GAME_ATTRIBUTES: AudioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+    }
 }
 
 val LocalAudio = staticCompositionLocalOf<GameAudio> { error("GameAudio not provided") }

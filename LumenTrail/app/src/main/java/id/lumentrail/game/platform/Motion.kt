@@ -33,7 +33,11 @@ fun rememberDeviceOrientation(enabled: Boolean): State<FloatArray?> {
                 // Phone held upright looking through the camera.
                 SensorManager.remapCoordinateSystem(matrix, SensorManager.AXIS_X, SensorManager.AXIS_Z, remapped)
                 SensorManager.getOrientation(remapped, angles)
-                state.value = floatArrayOf(angles[0], angles[1])
+                // Low-pass the raw reading: sensor noise otherwise makes the beast twitch in camera space.
+                val previous = state.value
+                val yaw = if (previous == null) angles[0] else previous[0] + wrapAngle(angles[0] - previous[0]) * SMOOTHING
+                val pitch = if (previous == null) angles[1] else previous[1] + (angles[1] - previous[1]) * SMOOTHING
+                state.value = floatArrayOf(yaw, pitch)
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
@@ -42,3 +46,9 @@ fun rememberDeviceOrientation(enabled: Boolean): State<FloatArray?> {
     }
     return state
 }
+
+/** Keeps the yaw difference in −π..π so the smoothing never swings the long way round. */
+private fun wrapAngle(a: Float): Float = Math.IEEEremainder(a.toDouble(), 2 * Math.PI).toFloat()
+
+/** Fraction of each new reading that is kept; the rest comes from the previous frame. */
+private const val SMOOTHING = .18f

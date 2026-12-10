@@ -14,11 +14,21 @@ abstract class GameDatabase : RoomDatabase() {
     abstract fun dao(): GameDao
 
     companion object {
-        // A new file name: saves from the previous TerraBeast build are left untouched rather than migrated.
-        private const val NAME = "terrabeast_go.db"
         @Volatile private var instance: GameDatabase? = null
-        fun get(context: Context): GameDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, GameDatabase::class.java, NAME).build().also { instance = it }
+        @Volatile private var openSlot: String? = null
+
+        /**
+         * The database of the active save. Switching saves recreates the activity, so a stale instance
+         * is left open for the old screens to finish with and is never handed out again.
+         */
+        fun get(context: Context): GameDatabase {
+            val slot = SaveSlots.active(context)
+            instance?.takeIf { openSlot == slot }?.let { return it }
+            return synchronized(this) {
+                instance?.takeIf { openSlot == slot } ?: Room.databaseBuilder(
+                    context.applicationContext, GameDatabase::class.java, SaveSlots.fileName(slot)
+                ).build().also { instance = it; openSlot = slot }
+            }
         }
     }
 }

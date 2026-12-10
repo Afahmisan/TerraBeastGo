@@ -279,4 +279,85 @@ object Arts {
         "..k.kggk.k..",
         ".....kk....."
     ), mapOf('k' to K, 'g' to 0xFF94B0C2))
+
+    // Item icons: every item has its own silhouette and colour so it reads at a glance.
+    val orbItem = Art(listOf(
+        ".....kkkkkk.....",
+        "...kkcwwccbbkk..",
+        "..kcwwccccccbbk.",
+        "..kcwccccccccbk.",
+        ".kccccccccccccbk",
+        ".kssssskkssssssk",
+        ".kgggggkwkggggsk",
+        ".kssssskkssssssk",
+        ".kbbbbbbbbbbbbdk",
+        "..kbbbbbbbbbbdk.",
+        "..kbbbbbbbbbddk.",
+        "...kkbbbbbddkk..",
+        ".....kkkkkk....."
+    ), mapOf('k' to K, 'w' to W, 'c' to 0xFF73EFF7, 'b' to 0xFF41A6F6, 'd' to 0xFF3B5DC9, 's' to 0xFF94B0C2, 'g' to 0xFF566C86))
+
+    val greatOrb = Art(listOf(
+        "......kkkk......",
+        ".....kpwwpk.....",
+        "k...kpwpppqk...k",
+        "kk..kpppppqk..kk",
+        "kyk.kpppppqk.kyk",
+        "kyykkkkkkkkkkyyk",
+        "kyyykyywwyykyyyk",
+        ".kyykkkkkkkkyyk.",
+        "..kkkvvvvvvqkk..",
+        "....kvvvvvvqk...",
+        ".....kvvvvqk....",
+        "......kkkk......"
+    ), mapOf('k' to K, 'w' to W, 'p' to 0xFFB07CE0, 'q' to 0xFF5D275D, 'v' to 0xFF7A3FB0, 'y' to 0xFFFFCD75))
+
+    val ultraOrb = Art(listOf(
+        ".......kk.......",
+        "......kyyk......",
+        ".....kywyyk.....",
+        "....kkkyykkk....",
+        "...kooywyyook...",
+        "..kooyyyyyyook..",
+        ".kooyykkkkyyook.",
+        ".kyyykwyyykyyyk.",
+        ".kooyykkkkyyook.",
+        "..kooyyyyyyook..",
+        "...kooyyyyook...",
+        "....kkooookk....",
+        "......kkkk......"
+    ), mapOf('k' to K, 'w' to W, 'y' to 0xFFFFCD75, 'o' to 0xFF333C57))
+
+    val calmBerry = Art(listOf(
+        ".........kk.....",
+        "......kkkgk.....",
+        ".....kllgk.kk...",
+        "....kllgkkkllk..",
+        ".....kkkkgllk...",
+        "....kkbbkkkk....",
+        "...kbwwbbbbk....",
+        "..kbwbbbbbbbk...",
+        "..kbbbbbbbbbk...",
+        "..kbbbbbbbbdk...",
+        "..kbbbbbbbddk...",
+        "...kbbbbbddk....",
+        "....kkkkkkk....."
+    ), mapOf('k' to K, 'w' to W, 'b' to 0xFF41A6F6, 'd' to 0xFF29366F, 'l' to 0xFFA7F070, 'g' to 0xFF38B764))
+
+    val goldenBerry = Art(listOf(
+        ".............w..",
+        "......kk....wyw.",
+        ".....kgk.....w..",
+        "....kllgk.......",
+        ".....kykk.......",
+        "....kyyyk.......",
+        "...kywyyyk......",
+        "...kwyyyyk...w..",
+        "..kyyyyyyyk.wyw.",
+        "..kyyyyyyok..w..",
+        "..kyyyyyyok.....",
+        "...kyyyyook.....",
+        "....kyoook......",
+        ".....kkkk......."
+    ), mapOf('k' to K, 'w' to W, 'y' to 0xFFFFCD75, 'o' to 0xFFEF7D57, 'l' to 0xFFA7F070, 'g' to 0xFF38B764))
 }

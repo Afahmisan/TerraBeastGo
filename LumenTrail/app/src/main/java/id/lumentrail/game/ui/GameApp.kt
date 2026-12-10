@@ -51,6 +51,7 @@ import id.lumentrail.game.ui.kit.RetroTheme
 import id.lumentrail.game.ui.kit.RewardList
 import id.lumentrail.game.ui.kit.pixelPanel
 import id.lumentrail.game.ui.map.MapScreen
+import id.lumentrail.game.ui.menus.SaveGamesScreen
 import id.lumentrail.game.ui.menus.BagScreen
 import id.lumentrail.game.ui.menus.ProfileScreen
 import id.lumentrail.game.ui.menus.QuestsScreen
@@ -98,6 +99,7 @@ fun GameApp(vm: GameViewModel = viewModel()) {
                         Screen.Quests -> QuestsScreen(vm, s)
                         Screen.Profile -> ProfileScreen(vm, s)
                         Screen.Settings -> SettingsScreen(vm, s)
+                        Screen.Saves -> SaveGamesScreen(vm, s)
                         is Screen.Spin -> SpinScreen(vm, s, current.shrine)
                         Screen.BattleHub -> BattleHubScreen(vm, s)
                         is Screen.Lobby -> LobbyScreen(vm, s, current.challenge)

@@ -1,5 +1,7 @@
 # Asset credits
 
+The battle Potion and Bag icon reuse the existing in-project `Arts.potion` pixel drawing. Dodge afterimages reuse the existing beast sprites. No new external assets were added.
+
 TerraBeast GO gives the creatures its own names and element types. The sprite files below are used unmodified.
 
 ## Sprites (Tuxemon project, https://github.com/Tuxemon/Tuxemon)

@@ -254,6 +254,20 @@ class BattleEngineTest {
         assertTrue(firstHit(dodge = true) < firstHit(dodge = false))
     }
 
+    @Test fun dodgeCooldownAndPotionUseAreBounded() {
+        val e = engine(teamLevel = 10, challenge = raid("agnigon", 1))
+        e.tick(2_000)
+        assertTrue(e.dodge(2_050))
+        assertFalse(e.dodge(2_100))
+        assertEquals(2_050 + BattleEngine.DODGE_COOLDOWN_MS, e.dodgeReadyAt)
+        assertFalse(e.canUsePotion(2_050))
+        e.tick(2_800)
+        assertTrue(e.canUsePotion(2_800))
+        assertTrue(e.usePotion(2_800))
+        assertFalse(e.usePotion(2_801))
+        assertTrue(e.activeFighter.hp <= e.activeFighter.maxHp)
+    }
+
     @Test fun skillCardsSpendPowerAndRedraw() {
         val e = engine()
         assertEquals(BattleEngine.HAND_SIZE, e.hand.size)

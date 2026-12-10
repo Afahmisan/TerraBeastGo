@@ -63,6 +63,7 @@ sealed interface Screen {
     data object Quests : Screen
     data object Profile : Screen
     data object Settings : Screen
+    data object Saves : Screen
     data class Spin(val shrine: Shrine) : Screen
     data object BattleHub : Screen
     data class Lobby(val challenge: Challenge) : Screen

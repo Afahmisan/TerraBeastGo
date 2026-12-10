@@ -22,6 +22,7 @@ interface GameDao {
     @Query("SELECT * FROM player WHERE id = 1") suspend fun player(): PlayerEntity?
     @Query("SELECT * FROM monsters WHERE id = :id") suspend fun monster(id: String): MonsterEntity?
     @Query("SELECT COUNT(*) FROM monsters") suspend fun monsterCount(): Int
+    @Query("SELECT COUNT(*) FROM dex WHERE caught > 0") suspend fun caughtSpecies(): Int
     @Query("SELECT count FROM items WHERE item = :item") suspend fun itemCount(item: String): Int?
     @Query("SELECT count FROM candies WHERE family = :family") suspend fun candy(family: String): Int?
     @Query("SELECT * FROM dex WHERE speciesId = :id") suspend fun dex(id: String): DexEntity?
